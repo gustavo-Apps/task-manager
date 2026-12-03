@@ -4,3 +4,11 @@ node_modules/
 frontend/node_modules/
 backend/node_modules/
 backend/test-results/
+
+# Playwright: a sessão salva tem o token JWT; relatórios, traces, vídeos e screenshots podem ter dados da tela
+e2e/.auth/
+playwright-report/
+test-results/
+blob-report/
+relatorios/
+backend/reports/e2e/
