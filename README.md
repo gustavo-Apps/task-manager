@@ -23,6 +23,7 @@ Cada usuário registra suas tarefas ao longo da semana e gera um relatório em `
 11. [Deploy em produção](#deploy-em-produção)
 12. [Referência de endpoints](#referência-de-endpoints)
 13. [Stack e estrutura de pastas](#stack-e-estrutura-de-pastas)
+14. [Testes](#testes)
 
 ---
 
@@ -471,3 +472,29 @@ weekly-reports/
 ├── README.md
 └── ROADMAP.md
 ```
+
+---
+
+## Testes
+
+| Camada | O que garante | Onde | Roda no CI? |
+|---|---|---|---|
+| **API** | Rotas de autenticação e tarefas, contra um MySQL de verdade | `backend/tests` (Jest + Supertest) | Sim, job `backend-tests` |
+| **E2E no navegador** | Login (rota protegida, senha errada, entrar e sair), criação de tarefa pelo formulário (e validação de campo obrigatório) e relatório semanal (a tarefa aparece no relatório e no `.md` baixado) | `e2e/` (Playwright, 6 cenários) | Sim, job `e2e`; em falha guarda relatório, traces, vídeos e screenshots |
+
+### Rodando o E2E localmente
+
+O próprio Playwright builda o frontend, cria as tabelas, roda o seed e sobe o backend em modo produção (servindo o build do React), igual ao deploy. Só precisa de um MySQL vazio:
+
+```bash
+docker run -d --name tm-e2e-mysql -e MYSQL_ALLOW_EMPTY_PASSWORD=yes \
+  -e MYSQL_DATABASE=weekly_reports_e2e -p 127.0.0.1:13306:3306 mysql:8.0
+npm install && npm install --prefix backend && npm install --prefix frontend
+npx playwright install chromium        # uma vez
+E2E_DB_PORT=13306 npm run test:e2e
+```
+
+- O login acontece uma vez (projeto `login`) e a sessão vai para `e2e/.auth/`, que está no `.gitignore` porque guarda o token JWT. Assim o limite do `/api/auth` (20 tentativas a cada 15 min) não atrapalha.
+- O cenário de relatório cria a própria tarefa pela API, para não depender da ordem dos testes.
+- O backend do teste usa um `JWT_SECRET` próprio, definido em `playwright.config.mjs`, que não vale em nenhum outro lugar.
+- Evidências só em falha (trace, screenshot e, no CI, vídeo) em `test-results/` e `playwright-report/`, ambos no `.gitignore`.
